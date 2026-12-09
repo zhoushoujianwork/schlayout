@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SchLayout v0.5 Playground — Layout Templates & Deterministic Auto-Layout</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; }
+    header { padding: 14px 24px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { margin: 0; font-size: 18px; }
+    header p { margin: 4px 0 0; font-size: 12.5px; color: #94a3b8; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    select, input[type="number"] { padding: 6px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 12.5px; }
+    button { padding: 6px 12px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; cursor: pointer; font-size: 12.5px; font-weight: 500; }
+    button.primary { background: #2563eb; border-color: #2563eb; }
+    button.active { background: #0284c7; border-color: #38bdf8; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #cbd5e1; }
+    .pill.ok { background: #14532d; color: #bbf7d0; }
+    main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 22px; display: grid; gap: 12px; }
+    .templates { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px; }
+    .tpl-card { text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; cursor: pointer; transition: border-color 120ms, background 120ms; }
+    .tpl-card:hover { border-color: #60a5fa; }
+    .tpl-card.active { border-color: #38bdf8; background: #172554; box-shadow: 0 0 0 1px #38bdf8; }
+    .tpl-title { font-size: 13px; font-weight: 700; color: #f8fafc; }
+    .tpl-sub { font-size: 11px; color: #93c5fd; margin-top: 2px; font-family: ui-monospace, monospace; }
+    .tpl-desc { font-size: 11.5px; color: #cbd5e1; margin-top: 5px; line-height: 1.35; }
+    .metrics { display: grid; grid-template-columns: repeat(6, minmax(110px, 1fr)); gap: 10px; }
+    .metric { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 9px 11px; }
+    .metric .k { font-size: 11px; color: #94a3b8; }
+    .metric .v { font-size: 17px; font-weight: 700; margin-top: 2px; color: #f8fafc; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .net-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12px; }
+    .net-chip { padding: 3px 9px; border-radius: 999px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; cursor: pointer; font-family: ui-monospace, monospace; font-size: 11.5px; }
+    .net-chip.active { background: #f59e0b; color: #0f172a; border-color: #fbbf24; font-weight: 700; }
+    .svg-wrap { background: #ffffff; border-radius: 8px; padding: 10px; overflow: auto; max-height: 540px; min-height: 400px; }
+    .svg-stage { transform-origin: top left; transition: transform 120ms ease; }
+    .svg-stage.net-filtering .net-item { opacity: 0.14; transition: opacity 120ms ease; }
+    .svg-stage.net-filtering .net-item.net-hot { opacity: 1 !important; filter: drop-shadow(0 0 3px #f59e0b); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 960px) { .templates { grid-template-columns: repeat(2, 1fr); } .metrics { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
+    textarea, pre { width: 100%; height: 210px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 10px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SchLayout v0.5 Playground</h1>
+      <p>Declarative Schematic Layout Templates (<code>schlayout.template/v1</code>) · Pure Go WASM · Zero Backend</p>
+    </div>
+    <div class="controls">
+      <select id="sceneSelect">
+        <option value="demo_stm32.scene.json">Real 17-Part STM32 + LDO Board</option>
+        <option value="demo_esp32_p2.scene.json">Real 16-Part ESP32 USB-UART + Auto-Reset (P2)</option>
+        <option value="demo_official_badge.scene.json">Real 294-Part Official JLCEDA AI Badge (A2)</option>
+        <option value="demo.scene.json">6-Part MCU + LDO Compact Demo</option>
+      </select>
+      <span id="status" class="pill">Loading WASM...</span>
+      <button id="btnRun" class="primary" disabled>Re-Run</button>
+      <button id="btnDownloadSvg" disabled>Export Diff SVG</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="templateGrid" class="templates"></div>
+
+    <div class="metrics">
+      <div class="metric"><div class="k">Verdict / 判定</div><div id="mVerdict" class="v">—</div></div>
+      <div class="metric"><div class="k">Zones / Parts</div><div id="mZones" class="v">—</div></div>
+      <div class="metric"><div class="k">Area Reduction</div><div id="mArea" class="v">—</div></div>
+      <div class="metric"><div class="k">Direct Wires / 直连</div><div id="mDirect" class="v">—</div></div>
+      <div class="metric"><div class="k">Net Labels / 标签数</div><div id="mLabels" class="v">—</div></div>
+      <div class="metric"><div class="k">Solve Latency</div><div id="mTime" class="v">—</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="controls">
+          <strong>View:</strong>
+          <button id="viewDiff" class="active">Before / After</button>
+          <button id="viewAfter">After Only</button>
+          <button id="viewBefore">Before Only</button>
+          <span style="margin-left:8px;color:#94a3b8;font-size:12px;">Zoom:</span>
+          <button id="zoomOut">-</button>
+          <span id="zoomLabel" class="pill">100%</span>
+          <button id="zoomIn">+</button>
+          <button id="zoomReset">Fit</button>
+        </div>
+        <div class="controls">
+          <span style="font-size:12px;color:#94a3b8;">Pin Zone:</span>
+          <select id="pinZone"><option value="">None</option></select>
+          <input id="pinX" type="number" step="5" value="60" style="width:70px;" />
+          <input id="pinY" type="number" step="5" value="35" style="width:70px;" />
+          <button id="btnPin" disabled>Pin & Re-Solve</button>
+          <button id="btnClearPin" disabled>Reset Pins</button>
+        </div>
+      </div>
+
+      <div id="netBar" class="net-bar">
+        <span style="color:#94a3b8;">Highlight Net:</span>
+      </div>
+
+      <div class="svg-wrap">
+        <div id="svgStage" class="svg-stage"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <strong style="display:block;margin-bottom:8px;">Active Template Spec (<code>schlayout.template/v1</code>)</strong>
+        <pre id="templateSpecOut"></pre>
+      </div>
+      <div class="panel">
+        <strong style="display:block;margin-bottom:8px;">Plan, Direct Routes & Exec (<code>schlayout.plan/v1</code>)</strong>
+        <pre id="planOut"></pre>
+      </div>
+    </div>
+  </main>
+
+  <script src="./wasm_exec.js"></script>
+  <script>
+    const statusEl = document.getElementById('status');
+    const sceneSelect = document.getElementById('sceneSelect');
+    const templateGrid = document.getElementById('templateGrid');
+    const svgStage = document.getElementById('svgStage');
+    const netBar = document.getElementById('netBar');
+    const templateSpecOut = document.getElementById('templateSpecOut');
+    const planOut = document.getElementById('planOut');
+    const btnRun = document.getElementById('btnRun');
+    const btnDownloadSvg = document.getElementById('btnDownloadSvg');
+    const pinZone = document.getElementById('pinZone');
+    const pinX = document.getElementById('pinX');
+    const pinY = document.getElementById('pinY');
+    const btnPin = document.getElementById('btnPin');
+    const btnClearPin = document.getElementById('btnClearPin');
+    const zoomLabel = document.getElementById('zoomLabel');
+
+    let currentSceneText = '';
+    let templates = [];
+    let selectedTemplateId = 'modular-decoupled';
+    let activePins = {};
+    let lastResp = null;
+    let viewMode = 'diff';
+    let zoomPct = 100;
+    let selectedNet = '';
+
+    function renderTemplateCards() {
+      templateGrid.innerHTML = '';
+      for (const t of templates) {
+        const card = document.createElement('button');
+        card.className = 'tpl-card' + (t.id === selectedTemplateId ? ' active' : '');
+        card.dataset.templateId = t.id;
+        card.innerHTML = `<div class="tpl-title">${t.nameZh}</div><div class="tpl-sub">${t.id} · ${t.wiringPolicy} · ${t.density}</div><div class="tpl-desc">${t.descriptionZh}</div>`;
+        card.onclick = () => {
+          selectedTemplateId = t.id;
+          activePins = {};
+          renderTemplateCards();
+          execute();
+        };
+        templateGrid.appendChild(card);
+      }
+    }
+
+    function applyZoom() {
+      zoomLabel.textContent = `${zoomPct}%`;
+      svgStage.style.width = `${zoomPct}%`;
+    }
+
+    function applyNetHighlight(net) {
+      selectedNet = net || '';
+      for (const chip of netBar.querySelectorAll('.net-chip')) {
+        chip.classList.toggle('active', chip.dataset.net === selectedNet);
+      }
+      if (!selectedNet) {
+        svgStage.classList.remove('net-filtering');
+        for (const el of svgStage.querySelectorAll('.net-hot')) el.classList.remove('net-hot');
+        return;
+      }
+      svgStage.classList.add('net-filtering');
+      for (const el of svgStage.querySelectorAll('.net-item')) {
+        el.classList.toggle('net-hot', el.getAttribute('data-net') === selectedNet);
+      }
+    }
+
+    function renderCurrentView() {
+      if (!lastResp) return;
+      document.getElementById('viewDiff').classList.toggle('active', viewMode === 'diff');
+      document.getElementById('viewAfter').classList.toggle('active', viewMode === 'after');
+      document.getElementById('viewBefore').classList.toggle('active', viewMode === 'before');
+      svgStage.innerHTML = viewMode === 'after' ? lastResp.svgAfter : viewMode === 'before' ? lastResp.svgBefore : lastResp.svgDiff;
+      for (const el of svgStage.querySelectorAll('.net-item[data-net]')) {
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const n = el.getAttribute('data-net') || '';
+          applyNetHighlight(selectedNet === n ? '' : n);
+        });
+      }
+      applyZoom();
+      applyNetHighlight(selectedNet);
+    }
+
+    function rebuildNetBar() {
+      const nets = new Set();
+      for (const el of svgStage.querySelectorAll('.net-item[data-net]')) {
+        const n = (el.getAttribute('data-net') || '').trim();
+        if (n) nets.add(n);
+      }
+      netBar.innerHTML = '<span style="color:#94a3b8;">Highlight Net:</span>';
+      const allChip = document.createElement('button');
+      allChip.className = 'net-chip' + (selectedNet === '' ? ' active' : '');
+      allChip.dataset.net = '';
+      allChip.textContent = 'All';
+      allChip.onclick = () => applyNetHighlight('');
+      netBar.appendChild(allChip);
+      for (const n of Array.from(nets).sort()) {
+        const c = document.createElement('button');
+        c.className = 'net-chip' + (selectedNet === n ? ' active' : '');
+        c.dataset.net = n;
+        c.textContent = n;
+        c.onclick = () => applyNetHighlight(selectedNet === n ? '' : n);
+        netBar.appendChild(c);
+      }
+    }
+
+    async function loadSelectedScene() {
+      activePins = {};
+      selectedNet = '';
+      currentSceneText = await (await fetch('./' + sceneSelect.value)).text();
+      execute();
+    }
+
+    async function boot() {
+      const t0 = performance.now();
+      const go = new Go();
+      const wasmBytes = await (await fetch('./schlayout.wasm')).arrayBuffer();
+      const { instance } = await WebAssembly.instantiate(wasmBytes, go.importObject);
+      go.run(instance);
+      templates = JSON.parse(globalThis.schlayoutTemplates());
+      renderTemplateCards();
+      statusEl.textContent = `WASM v${globalThis.schlayoutVersion} (${(performance.now() - t0).toFixed(0)} ms)`;
+      statusEl.className = 'pill ok';
+      btnRun.disabled = false;
+      await loadSelectedScene();
+    }
+
+    function execute() {
+      const t0 = performance.now();
+      const opts = {
+        template: selectedTemplateId,
+        autoGroup: true,
+        decoupleWires: true,
+        includeExec: true,
+        includeSvg: true,
+      };
+      if (Object.keys(activePins).length) opts.pins = activePins;
+      const raw = globalThis.schlayoutPlan(currentSceneText, JSON.stringify(opts));
+      const ms = (performance.now() - t0).toFixed(1);
+      const res = JSON.parse(raw);
+      if (!res.ok) {
+        document.getElementById('mVerdict').textContent = 'ERR';
+        planOut.textContent = res.error;
+        return;
+      }
+      lastResp = res.data;
+      const s = res.data.summary;
+      document.getElementById('mVerdict').textContent = s.verdict.toUpperCase();
+      document.getElementById('mZones').textContent = `${s.zoneCount} / ${s.partCount}`;
+      document.getElementById('mArea').textContent = `${s.areaReductionPct}%`;
+      document.getElementById('mDirect').textContent = `${s.directWireNets} nets`;
+      document.getElementById('mLabels').textContent = `${s.netLabelCount}`;
+      document.getElementById('mTime').textContent = `${ms} ms`;
+
+      renderCurrentView();
+      rebuildNetBar();
+      btnDownloadSvg.disabled = !lastResp.svgDiff;
+
+      const prev = pinZone.value;
+      pinZone.innerHTML = '';
+      for (const z of res.data.plan.zones) {
+        const o = document.createElement('option');
+        o.value = z.name;
+        o.textContent = z.core ? `${z.name} (${z.core})` : z.name;
+        pinZone.appendChild(o);
+      }
+      if (prev && res.data.plan.zones.some(z => z.name === prev)) pinZone.value = prev;
+      const selPlaced = (res.data.plan.arrange.placed || []).find(p => p.name === pinZone.value);
+      if (selPlaced && !activePins[pinZone.value]) {
+        pinX.value = Math.round(selPlaced.rect.minX);
+        pinY.value = Math.round(selPlaced.rect.minY);
+      }
+      btnPin.disabled = !res.data.plan.zones.length;
+      btnClearPin.disabled = Object.keys(activePins).length === 0;
+
+      templateSpecOut.textContent = JSON.stringify(res.data.template, null, 2);
+      planOut.textContent = JSON.stringify({
+        schema: res.data.schema,
+        summary: s,
+        directRoutes: res.data.directRoutes || [],
+        arrange: res.data.plan.arrange,
+        execCount: (res.data.exec || []).length,
+      }, null, 2);
+    }
+
+    sceneSelect.addEventListener('change', loadSelectedScene);
+    btnRun.addEventListener('click', execute);
+    document.getElementById('viewDiff').onclick = () => { viewMode = 'diff'; renderCurrentView(); };
+    document.getElementById('viewAfter').onclick = () => { viewMode = 'after'; renderCurrentView(); };
+    document.getElementById('viewBefore').onclick = () => { viewMode = 'before'; renderCurrentView(); };
+    document.getElementById('zoomIn').onclick = () => { zoomPct = Math.min(250, zoomPct + 25); applyZoom(); };
+    document.getElementById('zoomOut').onclick = () => { zoomPct = Math.max(60, zoomPct - 25); applyZoom(); };
+    document.getElementById('zoomReset').onclick = () => { zoomPct = 100; applyZoom(); };
+    btnPin.addEventListener('click', () => {
+      if (!pinZone.value) return;
+      activePins[pinZone.value] = [Number(pinX.value) || 0, Number(pinY.value) || 0];
+      execute();
+    });
+    btnClearPin.addEventListener('click', () => {
+      activePins = {};
+      execute();
+    });
+    btnDownloadSvg.addEventListener('click', () => {
+      if (!lastResp) return;
+      const blob = new Blob([lastResp.svgDiff], { type: 'image/svg+xml' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `schlayout-${selectedTemplateId}-diff.svg`;
+      a.click();
+    });
+
+    boot().catch(err => {
+      statusEl.textContent = 'Init failed';
+      planOut.textContent = String(err);
+    });
+  </script>
+</body>
+</html>

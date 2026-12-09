@@ -1,0 +1,16 @@
+{
+  "schema": "schlayout.template/v1",
+  "id": "modular-decoupled",
+  "name": "Modular · Label-Decoupled",
+  "nameZh": "标准分区 · 全标签拆外围",
+  "description": "Auto-grouped functional zones with labeled boxes and all cross-part signal wires decoupled into clean net ports. Best for dense MCUs and messy AI schematics.",
+  "descriptionZh": "按核心与外围自动划分区框，跨器件信号全解耦为整洁网络端口，最适合大引脚 MCU 与 AI 乱图治理。",
+  "sheetMode": "multi-zone",
+  "wiringPolicy": "decouple-all",
+  "maxDirectWireSpan": 0,
+  "maxDirectWirePins": 0,
+  "density": "balanced",
+  "zoneFrameStyle": "labeled-box",
+  "grouping": "core-peripheral",
+  "maxSingleClusterParts": 0
+}

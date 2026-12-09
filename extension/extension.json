@@ -1,0 +1,71 @@
+{
+  "name": "schlayout",
+  "uuid": "9c2e6b814d7a4f30a5e1b8d3c9f20714",
+  "displayName": "SchLayout",
+  "description": "Deterministic schematic zoned auto-layout engine powered by Go WASM.",
+  "version": "0.5.0",
+  "publisher": "zhoushoujian",
+  "engines": {
+    "eda": "~3.2.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "github",
+    "url": "https://github.com/zhoushoujianwork/schlayout"
+  },
+  "homepage": "https://github.com/zhoushoujianwork/schlayout",
+  "categories": "Other",
+  "keywords": [
+    "schematic",
+    "auto-layout",
+    "zone",
+    "arrange",
+    "wasm"
+  ],
+  "images": {
+    "logo": "./images/logo.png"
+  },
+  "activationEvents": {
+    "onStartupFinished": true
+  },
+  "entry": "./dist/index",
+  "dependentExtensions": {},
+  "headerMenus": {
+    "home": [
+      {
+        "id": "SchLayout",
+        "title": "SchLayout",
+        "menuItems": [
+          {
+            "id": "OpenPlanner",
+            "title": "智能分区重排预览 (WASM)",
+            "registerFn": "openPlanner"
+          },
+          {
+            "id": "About",
+            "title": "About SchLayout",
+            "registerFn": "about"
+          }
+        ]
+      }
+    ],
+    "sch": [
+      {
+        "id": "SchLayout",
+        "title": "SchLayout",
+        "menuItems": [
+          {
+            "id": "OpenPlanner",
+            "title": "智能分区重排预览 (WASM)",
+            "registerFn": "openPlanner"
+          },
+          {
+            "id": "About",
+            "title": "About SchLayout",
+            "registerFn": "about"
+          }
+        ]
+      }
+    ]
+  }
+}

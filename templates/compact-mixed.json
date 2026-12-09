@@ -1,0 +1,16 @@
+{
+  "schema": "schlayout.template/v1",
+  "id": "compact-mixed",
+  "name": "Compact · Mixed Single Sheet",
+  "nameZh": "紧凑混排 · 简单电路精简页",
+  "description": "Tightens margins, gutters, and headers, merging simple circuits into a compact mixed layout with short direct wires and minimal framing.",
+  "descriptionZh": "适合不复杂的单页电路：收紧边距与间距、去冗框、简单电路合并紧凑混排并保留短距直连线。",
+  "sheetMode": "compact-mixed",
+  "wiringPolicy": "hybrid-threshold",
+  "maxDirectWireSpan": 450,
+  "maxDirectWirePins": 3,
+  "density": "compact",
+  "zoneFrameStyle": "subtle-tint",
+  "grouping": "single-cluster",
+  "maxSingleClusterParts": 10
+}

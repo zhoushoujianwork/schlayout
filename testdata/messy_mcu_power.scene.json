@@ -1,0 +1,286 @@
+{
+  "schema": "easyeda.sch.scene/v1",
+  "project": "esp32-ldo-demo",
+  "projectNets": ["+5V", "+3V3", "GND", "USB_DP", "USB_DN", "I2C_SDA", "I2C_SCL"],
+  "components": [
+    {
+      "primitiveId": "sheet1",
+      "designator": "SHEET",
+      "componentType": "sheet",
+      "x": 0,
+      "y": 0,
+      "bbox": { "minX": 0, "minY": 0, "maxX": 1170, "maxY": 825 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "u1",
+      "designator": "U1",
+      "componentType": "part",
+      "x": 320,
+      "y": 420,
+      "rotation": 0,
+      "bbox": { "minX": 280, "minY": 370, "maxX": 360, "maxY": 470 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": [
+        { "pinNumber": "1", "x": 270, "y": 450, "net": "+3V3" },
+        { "pinNumber": "2", "x": 270, "y": 430, "net": "GND" },
+        { "pinNumber": "3", "x": 270, "y": 410, "net": "EN" },
+        { "pinNumber": "4", "x": 370, "y": 450, "net": "I2C_SDA" },
+        { "pinNumber": "5", "x": 370, "y": 430, "net": "I2C_SCL" },
+        { "pinNumber": "6", "x": 370, "y": 410, "net": "LED_DRV" }
+      ]
+    },
+    {
+      "primitiveId": "c1",
+      "designator": "C1",
+      "componentType": "part",
+      "x": 540,
+      "y": 620,
+      "rotation": 0,
+      "bbox": { "minX": 525, "minY": 600, "maxX": 555, "maxY": 640 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": [
+        { "pinNumber": "1", "x": 540, "y": 650, "net": "+3V3" },
+        { "pinNumber": "2", "x": 540, "y": 590, "net": "GND" }
+      ]
+    },
+    {
+      "primitiveId": "r1",
+      "designator": "R1",
+      "componentType": "part",
+      "x": 590,
+      "y": 310,
+      "rotation": 0,
+      "bbox": { "minX": 575, "minY": 290, "maxX": 605, "maxY": 330 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": [
+        { "pinNumber": "1", "x": 590, "y": 340, "net": "+3V3" },
+        { "pinNumber": "2", "x": 590, "y": 280, "net": "EN" }
+      ]
+    },
+    {
+      "primitiveId": "u2",
+      "designator": "U2",
+      "componentType": "part",
+      "x": 760,
+      "y": 540,
+      "rotation": 0,
+      "bbox": { "minX": 730, "minY": 500, "maxX": 790, "maxY": 580 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": [
+        { "pinNumber": "1", "x": 720, "y": 560, "net": "+5V" },
+        { "pinNumber": "2", "x": 720, "y": 520, "net": "GND" },
+        { "pinNumber": "3", "x": 800, "y": 560, "net": "+3V3" }
+      ]
+    },
+    {
+      "primitiveId": "c2",
+      "designator": "C2",
+      "componentType": "part",
+      "x": 200,
+      "y": 620,
+      "rotation": 0,
+      "bbox": { "minX": 185, "minY": 600, "maxX": 215, "maxY": 640 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": [
+        { "pinNumber": "1", "x": 200, "y": 650, "net": "+5V" },
+        { "pinNumber": "2", "x": 200, "y": 590, "net": "GND" }
+      ]
+    },
+    {
+      "primitiveId": "d1",
+      "designator": "D1",
+      "componentType": "part",
+      "x": 840,
+      "y": 280,
+      "rotation": 0,
+      "bbox": { "minX": 825, "minY": 265, "maxX": 855, "maxY": 295 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": [
+        { "pinNumber": "1", "x": 840, "y": 305, "net": "LED_DRV" },
+        { "pinNumber": "2", "x": 840, "y": 255, "net": "GND" }
+      ]
+    },
+    {
+      "primitiveId": "nf_3v3_u1",
+      "designator": "NF1",
+      "componentType": "netflag",
+      "net": "+3V3",
+      "x": 240,
+      "y": 450,
+      "bbox": { "minX": 230, "minY": 442, "maxX": 250, "maxY": 458 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_gnd_u1",
+      "designator": "NF2",
+      "componentType": "netflag",
+      "net": "GND",
+      "x": 240,
+      "y": 430,
+      "bbox": { "minX": 230, "minY": 422, "maxX": 250, "maxY": 438 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "np_sda_u1",
+      "designator": "NP1",
+      "componentType": "netport",
+      "net": "I2C_SDA",
+      "x": 400,
+      "y": 450,
+      "bbox": { "minX": 395, "minY": 442, "maxX": 435, "maxY": 458 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "np_scl_u1",
+      "designator": "NP2",
+      "componentType": "netport",
+      "net": "I2C_SCL",
+      "x": 400,
+      "y": 430,
+      "bbox": { "minX": 395, "minY": 422, "maxX": 435, "maxY": 438 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_3v3_c1",
+      "designator": "NF3",
+      "componentType": "netflag",
+      "net": "+3V3",
+      "x": 540,
+      "y": 675,
+      "bbox": { "minX": 530, "minY": 670, "maxX": 550, "maxY": 686 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_gnd_c1",
+      "designator": "NF4",
+      "componentType": "netflag",
+      "net": "GND",
+      "x": 540,
+      "y": 565,
+      "bbox": { "minX": 530, "minY": 555, "maxX": 550, "maxY": 571 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_3v3_r1",
+      "designator": "NF5",
+      "componentType": "netflag",
+      "net": "+3V3",
+      "x": 590,
+      "y": 365,
+      "bbox": { "minX": 580, "minY": 360, "maxX": 600, "maxY": 376 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_5v_u2",
+      "designator": "NF6",
+      "componentType": "netflag",
+      "net": "+5V",
+      "x": 690,
+      "y": 560,
+      "bbox": { "minX": 680, "minY": 552, "maxX": 700, "maxY": 568 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_gnd_u2",
+      "designator": "NF7",
+      "componentType": "netflag",
+      "net": "GND",
+      "x": 690,
+      "y": 520,
+      "bbox": { "minX": 680, "minY": 512, "maxX": 700, "maxY": 528 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_3v3_u2",
+      "designator": "NF8",
+      "componentType": "netflag",
+      "net": "+3V3",
+      "x": 830,
+      "y": 560,
+      "bbox": { "minX": 820, "minY": 552, "maxX": 840, "maxY": 568 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_5v_c2",
+      "designator": "NF9",
+      "componentType": "netflag",
+      "net": "+5V",
+      "x": 200,
+      "y": 675,
+      "bbox": { "minX": 190, "minY": 670, "maxX": 210, "maxY": 686 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_gnd_c2",
+      "designator": "NF10",
+      "componentType": "netflag",
+      "net": "GND",
+      "x": 200,
+      "y": 565,
+      "bbox": { "minX": 190, "minY": 555, "maxX": 210, "maxY": 571 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    },
+    {
+      "primitiveId": "nf_gnd_d1",
+      "designator": "NF11",
+      "componentType": "netflag",
+      "net": "GND",
+      "x": 840,
+      "y": 230,
+      "bbox": { "minX": 830, "minY": 220, "maxX": 850, "maxY": 236 },
+      "pinsAvailable": true,
+      "netlistAvailable": true,
+      "pins": []
+    }
+  ],
+  "wires": [
+    { "primitiveId": "w1", "net": "+3V3", "line": [270, 450, 240, 450] },
+    { "primitiveId": "w2", "net": "GND", "line": [270, 430, 240, 430] },
+    { "primitiveId": "w3", "net": "I2C_SDA", "line": [370, 450, 400, 450] },
+    { "primitiveId": "w4", "net": "I2C_SCL", "line": [370, 430, 400, 430] },
+    { "primitiveId": "w5", "net": "EN", "line": [270, 410, 270, 280, 590, 280] },
+    { "primitiveId": "w6", "net": "LED_DRV", "line": [370, 410, 840, 410, 840, 305] },
+    { "primitiveId": "w7", "net": "+3V3", "line": [540, 650, 540, 675] },
+    { "primitiveId": "w8", "net": "GND", "line": [540, 590, 540, 565] },
+    { "primitiveId": "w9", "net": "+3V3", "line": [590, 340, 590, 365] },
+    { "primitiveId": "w10", "net": "+5V", "line": [720, 560, 690, 560] },
+    { "primitiveId": "w11", "net": "GND", "line": [720, 520, 690, 520] },
+    { "primitiveId": "w12", "net": "+3V3", "line": [800, 560, 830, 560] },
+    { "primitiveId": "w13", "net": "+5V", "line": [200, 650, 200, 675] },
+    { "primitiveId": "w14", "net": "GND", "line": [200, 590, 200, 565] },
+    { "primitiveId": "w15", "net": "GND", "line": [840, 255, 840, 230] }
+  ]
+}

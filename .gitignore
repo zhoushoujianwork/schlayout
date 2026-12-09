@@ -1,0 +1,23 @@
+# Build outputs
+/bin/
+/dist/
+*.wasm
+*.eext
+wasm_exec.js
+*.test
+web/demo.scene.json
+web/demo_stm32.scene.json
+web/demo_esp32_p2.scene.json
+web/demo_official_badge.scene.json
+extension/iframe/demo.scene.json
+extension/iframe/demo_stm32.scene.json
+
+# OS & editors
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Node
+node_modules/
+extension/build/dist/

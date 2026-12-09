@@ -1,0 +1,16 @@
+{
+  "schema": "schlayout.template/v1",
+  "id": "single-function-page",
+  "name": "Single-Function Hero Page",
+  "nameZh": "一页一功能 · 聚焦规范页",
+  "description": "Clean frameless hierarchical sub-sheet focused on one functional block with generous breathing room and local direct wires.",
+  "descriptionZh": "面向多页分层原理图的单功能子页（如纯电源页/纯主控页）：无多余外框、留白舒展、局部直连清晰可读。",
+  "sheetMode": "single-function",
+  "wiringPolicy": "hybrid-threshold",
+  "maxDirectWireSpan": 550,
+  "maxDirectWirePins": 4,
+  "density": "spacious",
+  "zoneFrameStyle": "none",
+  "grouping": "core-peripheral",
+  "maxSingleClusterParts": 0
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "schlayout.template/v1",
+  "id": "direct-wire-local",
+  "name": "Minimal Labels · Direct Wire",
+  "nameZh": "少标签 · 就近直连",
+  "description": "Keeps local intra-zone signals (crystals, RC resets, LED drivers) routed with clean orthogonal direct wires to minimize net labels, using flags mainly for power/GND.",
+  "descriptionZh": "尽可能减少网络标签，同区关联器件（晶振/复位/LED等）就近用正交直连导线连接，仅电源与地及远距跨区用标签。",
+  "sheetMode": "multi-zone",
+  "wiringPolicy": "minimal-labels",
+  "maxDirectWireSpan": 850,
+  "maxDirectWirePins": 6,
+  "density": "balanced",
+  "zoneFrameStyle": "subtle-tint",
+  "grouping": "core-peripheral",
+  "maxSingleClusterParts": 0
+}

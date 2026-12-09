@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>SchLayout v0.2 — 原理图智能分区重排</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #0f172a; color: #fff; }
+    header h1 { margin: 0; font-size: 15px; font-weight: 600; }
+    .toolbar { display: flex; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #e2e8f0; align-items: center; flex-wrap: wrap; }
+    select, input[type="number"] { padding: 5px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; background: #fff; }
+    button { padding: 6px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 12.5px; font-weight: 500; }
+    button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button.success { background: #16a34a; color: #fff; border-color: #16a34a; }
+    button.warn { background: #dc2626; color: #fff; border-color: #dc2626; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #e2e8f0; color: #334155; font-weight: 500; }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.err { background: #fee2e2; color: #991b1b; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)); gap: 8px; padding: 10px 16px 0; }
+    .metric { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+    .metric .k { font-size: 11px; color: #64748b; }
+    .metric .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    main { padding: 10px 16px 16px; display: grid; gap: 10px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; }
+    .pins-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; margin-bottom: 8px; }
+    .svg-box { width: 100%; min-height: 360px; overflow: auto; background: #fff; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; }
+    pre { margin: 0; font-size: 11.5px; background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow: auto; max-height: 170px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SchLayout v0.5.0 — 原理图智能分区重排（4 套布局模板 + Go WASM）</h1>
+    <span id="wasmStatus" class="badge">正在加载 WASM...</span>
+  </header>
+
+  <div class="toolbar">
+    <select id="templateSelect">
+      <option value="modular-decoupled">模板: 标准分区·全标签拆外围</option>
+      <option value="direct-wire-local">模板: 少标签·就近直连</option>
+      <option value="compact-mixed">模板: 紧凑混排·简单电路</option>
+      <option value="single-function-page">模板: 一页一功能·聚焦页</option>
+    </select>
+    <select id="demoSelect">
+      <option value="demo_stm32.scene.json">示例 1: STM32 + LDO 真实 17 器件乱图</option>
+      <option value="demo.scene.json">示例 2: MCU + LDO 6 器件紧凑演示</option>
+    </select>
+    <button id="btnDemo" class="primary" disabled>跑演示场景 / Run Demo</button>
+    <button id="btnCapture" disabled>读取当前原理图并规划 / Plan Active Sheet</button>
+    <button id="btnApply" class="success" disabled>应用到画布 (含网表校验) / Apply</button>
+    <button id="btnRollback" class="warn" disabled>一键回滚原图 / Rollback</button>
+    <label style="font-size:12px;"><input id="chkDecouple" type="checkbox" checked /> 解耦跨区长线</label>
+    <label style="font-size:12px;"><input id="chkFrames" type="checkbox" checked /> 绘制分区框</label>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="k">判定 / Verdict</div><div id="mVerdict" class="v">—</div></div>
+    <div class="metric"><div class="k">分区 / 器件</div><div id="mZones" class="v">—</div></div>
+    <div class="metric"><div class="k">面积缩减</div><div id="mArea" class="v">—</div></div>
+    <div class="metric"><div class="k">解耦长线</div><div id="mDecoupled" class="v">—</div></div>
+    <div class="metric"><div class="k">网表一致性 / 耗时</div><div id="mNetlist" class="v">—</div></div>
+  </div>
+
+  <main>
+    <div class="card">
+      <div class="pins-bar">
+        <strong>固定分区重算 / Pin Zone:</strong>
+        <select id="pinZoneSelect"><option value="">选择分区...</option></select>
+        X <input id="pinX" type="number" step="5" value="420" style="width:72px;" />
+        Y <input id="pinY" type="number" step="5" value="30" style="width:72px;" />
+        <button id="btnPinApply" disabled>固定并重算</button>
+        <button id="btnPinClear" disabled>清除固定</button>
+        <span id="pinInfo" class="badge">无固定分区</span>
+      </div>
+      <div id="svgBox" class="svg-box">点击上方按钮生成 Before / After 分区重排对比预览。</div>
+    </div>
+    <div class="card">
+      <pre id="log">Initializing WebAssembly...</pre>
+    </div>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById('wasmStatus');
+    const svgBox = document.getElementById('svgBox');
+    const logEl = document.getElementById('log');
+    const demoSelect = document.getElementById('demoSelect');
+    const templateSelect = document.getElementById('templateSelect');
+    const btnDemo = document.getElementById('btnDemo');
+    const btnCapture = document.getElementById('btnCapture');
+    const btnApply = document.getElementById('btnApply');
+    const btnRollback = document.getElementById('btnRollback');
+    const chkDecouple = document.getElementById('chkDecouple');
+    const chkFrames = document.getElementById('chkFrames');
+    const pinZoneSelect = document.getElementById('pinZoneSelect');
+    const pinX = document.getElementById('pinX');
+    const pinY = document.getElementById('pinY');
+    const btnPinApply = document.getElementById('btnPinApply');
+    const btnPinClear = document.getElementById('btnPinClear');
+    const pinInfo = document.getElementById('pinInfo');
+
+    let currentScene = null;
+    let currentSceneIsLive = false;
+    let currentPlanResp = null;
+    let currentPins = {};
+    let lastSnapshot = null;
+
+    const log = (msg) => { logEl.textContent = typeof msg === 'string' ? msg : JSON.stringify(msg, null, 2); };
+
+    async function readExtAsset(relPath, asText) {
+      if (typeof eda !== 'undefined' && eda.sys_FileSystem && typeof eda.sys_FileSystem.getExtensionFile === 'function') {
+        for (const uri of ['/iframe/' + relPath, 'iframe/' + relPath, './iframe/' + relPath]) {
+          try {
+            const file = await eda.sys_FileSystem.getExtensionFile(uri);
+            if (file) return asText ? await file.text() : await file.arrayBuffer();
+          } catch {}
+        }
+      }
+      const resp = await fetch('./' + relPath);
+      if (!resp.ok) throw new Error('fetch ./' + relPath + ' HTTP ' + resp.status);
+      return asText ? await resp.text() : await resp.arrayBuffer();
+    }
+
+    async function loadScript(relPath) {
+      const code = await readExtAsset(relPath, true);
+      (0, eval)(code);
+    }
+
+    async function initWasm() {
+      try {
+        const t0 = performance.now();
+        if (typeof globalThis.Go !== 'function') await loadScript('wasm_exec.js');
+        if (!globalThis.SchLayoutCapture) await loadScript('capture.js');
+        if (!globalThis.SchLayoutApply) await loadScript('apply.js');
+        const go = new Go();
+        const bytes = await readExtAsset('schlayout.wasm', false);
+        const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
+        go.run(instance);
+        const ms = (performance.now() - t0).toFixed(1);
+        statusEl.textContent = `WASM Ready v${globalThis.schlayoutVersion} (${ms} ms)`;
+        statusEl.className = 'badge ok';
+        btnDemo.disabled = false;
+        btnCapture.disabled = (typeof eda === 'undefined');
+        log(`WASM v${globalThis.schlayoutVersion} ready in ${ms} ms. eda live: ${typeof eda !== 'undefined'}`);
+      } catch (err) {
+        statusEl.textContent = 'WASM Load Failed';
+        statusEl.className = 'badge err';
+        log('Init error:\n' + (err && err.stack ? err.stack : String(err)));
+      }
+    }
+
+    function updatePinSelector(zones) {
+      const prev = pinZoneSelect.value;
+      pinZoneSelect.innerHTML = '<option value="">选择分区...</option>';
+      for (const z of zones || []) {
+        const opt = document.createElement('option');
+        opt.value = z.name;
+        opt.textContent = z.core ? `${z.name} (core: ${z.core})` : z.name;
+        pinZoneSelect.appendChild(opt);
+      }
+      if (prev && (zones || []).some(z => z.name === prev)) pinZoneSelect.value = prev;
+      else if (zones && zones.length) pinZoneSelect.value = zones[0].name;
+      btnPinApply.disabled = !(zones && zones.length);
+      btnPinClear.disabled = Object.keys(currentPins).length === 0;
+      const keys = Object.keys(currentPins);
+      pinInfo.textContent = keys.length ? keys.map(k => `${k}@(${currentPins[k][0]},${currentPins[k][1]})`).join(' · ') : '无固定分区';
+    }
+
+    function runPlan(sceneObj, isLive) {
+      currentScene = sceneObj;
+      currentSceneIsLive = isLive;
+      const t0 = performance.now();
+      const opts = {
+        template: templateSelect.value,
+        autoGroup: true,
+        decoupleWires: chkDecouple.checked,
+        includeExec: true,
+        includeSvg: true,
+      };
+      if (Object.keys(currentPins).length) opts.pins = currentPins;
+      const raw = globalThis.schlayoutPlan(JSON.stringify(sceneObj), JSON.stringify(opts));
+      const ms = (performance.now() - t0).toFixed(1);
+      const res = JSON.parse(raw);
+      if (!res.ok) {
+        document.getElementById('mVerdict').textContent = 'ERROR';
+        log('Planning error: ' + res.error);
+        btnApply.disabled = true;
+        return;
+      }
+      currentPlanResp = res.data;
+      const s = res.data.summary;
+      document.getElementById('mVerdict').textContent = s.verdict.toUpperCase();
+      document.getElementById('mZones').textContent = `${s.zoneCount} 区 / ${s.partCount} 件`;
+      document.getElementById('mArea').textContent = `${s.areaReductionPct}%`;
+      document.getElementById('mDecoupled').textContent = `直连 ${s.directWireNets} / 标签 ${s.netLabelCount}`;
+      document.getElementById('mNetlist').textContent = `${ms} ms`;
+      svgBox.innerHTML = res.data.svgDiff || res.data.svgAfter || '';
+      updatePinSelector(res.data.plan.zones);
+      btnApply.disabled = !(isLive && typeof eda !== 'undefined' && s.applyReady);
+      log({
+        durationMs: Number(ms),
+        liveSheet: isLive,
+        summary: s,
+        zones: res.data.plan.zones.map(z => ({
+          name: z.name, core: z.core,
+          raw: [Math.round(z.rawW), Math.round(z.rawH)],
+          frame: [Math.round(z.frameW), Math.round(z.frameH)],
+          retained: z.retained,
+        })),
+        decoupled: res.data.plan.decoupled || [],
+        execCount: (res.data.exec || []).length,
+        applyRefusal: res.data.plan.applyRefusal || '',
+      });
+    }
+
+    templateSelect.addEventListener('change', () => {
+      currentPins = {};
+      if (currentScene) runPlan(currentScene, currentSceneIsLive);
+    });
+    btnDemo.addEventListener('click', async () => {
+      try {
+        currentPins = {};
+        const text = await readExtAsset(demoSelect.value, true);
+        runPlan(JSON.parse(text), false);
+      } catch (err) {
+        log('Demo load error: ' + String(err));
+      }
+    });
+
+    btnCapture.addEventListener('click', async () => {
+      try {
+        currentPins = {};
+        log('Capturing active schematic via eda.*...');
+        const { scene } = await globalThis.SchLayoutCapture.captureActiveSheetScene(eda);
+        runPlan(scene, true);
+      } catch (err) {
+        log('Capture error:\n' + (err && err.stack ? err.stack : String(err)));
+      }
+    });
+
+    btnPinApply.addEventListener('click', () => {
+      const z = pinZoneSelect.value;
+      if (!z || !currentScene) return;
+      currentPins[z] = [Number(pinX.value) || 0, Number(pinY.value) || 0];
+      runPlan(currentScene, currentSceneIsLive);
+    });
+
+    btnPinClear.addEventListener('click', () => {
+      currentPins = {};
+      if (currentScene) runPlan(currentScene, currentSceneIsLive);
+    });
+
+    btnApply.addEventListener('click', async () => {
+      if (!currentPlanResp || typeof eda === 'undefined') return;
+      try {
+        btnApply.disabled = true;
+        log('Snapshotting source & applying layout plan to canvas...');
+        const outcome = await globalThis.SchLayoutApply.applyPlanToCanvas(eda, currentPlanResp, {
+          drawFrames: chkFrames.checked,
+          autoRollbackOnMismatch: false,
+        });
+        lastSnapshot = outcome.snapshot;
+        btnRollback.disabled = !lastSnapshot;
+        const eq = outcome.netlistDiff && outcome.netlistDiff.equivalent;
+        document.getElementById('mNetlist').textContent = eq ? '网表 100% 一致 ✓' : '网表差异 ⚠';
+        log({
+          applied: outcome.ok,
+          movedCount: outcome.movedCount,
+          stubsCreated: outcome.stubsCreated,
+          framesCreated: outcome.framesCreated,
+          netlistDiff: outcome.netlistDiff,
+          errors: outcome.errors,
+        });
+      } catch (err) {
+        log('Apply error:\n' + (err && err.stack ? err.stack : String(err)));
+      } finally {
+        btnApply.disabled = false;
+      }
+    });
+
+    btnRollback.addEventListener('click', async () => {
+      if (!lastSnapshot || typeof eda === 'undefined') return;
+      try {
+        log('Rolling back document source snapshot...');
+        const rb = await globalThis.SchLayoutApply.rollbackDocument(eda, lastSnapshot);
+        document.getElementById('mNetlist').textContent = rb.netlistDiff.equivalent ? '已回滚原图 ✓' : '回滚异常 ⚠';
+        log({ rollback: rb });
+      } catch (err) {
+        log('Rollback error:\n' + (err && err.stack ? err.stack : String(err)));
+      }
+    });
+
+    initWasm();
+  </script>
+</body>
+</html>
