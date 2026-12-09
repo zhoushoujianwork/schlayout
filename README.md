@@ -3,6 +3,9 @@
 **Deterministic Schematic Zoned Auto-Layout Engine (Go + WebAssembly + EasyEDA Pro `.eext`)**  
 **确定性原理图智能分区重排引擎（纯 Go 求解内核 + WASM + 嘉立创 EDA 扩展）**
 
+- **Live Zero-Backend Playground (WASM)**: https://zhoushoujianwork.github.io/schlayout/
+- **Repository**: https://github.com/zhoushoujianwork/schlayout
+
 SchLayout transforms messy, AI-generated, or reverse-engineered schematics into clean, engineer-readable zoned layouts with deterministic geometry, semantic SVG previews, and verified netlist equivalence.
 
 ## Why SchLayout? / 为什么做 SchLayout？
