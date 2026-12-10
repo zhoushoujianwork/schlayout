@@ -4,14 +4,17 @@
 
 # SchLayout
 
-**Deterministic Schematic Zoned Auto-Layout Engine (Go + WebAssembly + EasyEDA Pro `.eext`)**  
-**确定性原理图智能分区重排引擎（纯 Go 求解内核 + WASM + 嘉立创 EDA 扩展）**
+`#嘉立创EDA AI生态热身赛`
 
-- **Live Zero-Backend Playground (WASM)**: https://zhoushoujianwork.github.io/schlayout/
-- **Repository**: https://github.com/zhoushoujianwork/schlayout
-- **Contest & Store Submission Kit**: [docs/contest-kit.md](docs/contest-kit.md)
+**面向嘉立创 EDA 专业版的确定性原理图智能分区重排引擎（Pure Go + WASM + 官方 CLI / `.eprj3` + `.eext` 扩展）**  
+**Deterministic Schematic Zoned Auto-Layout Engine (Go + WebAssembly + EasyEDA Pro CLI / `.eprj3` / `.eext`)**
 
-SchLayout transforms messy, AI-generated, or reverse-engineered schematics into clean, engineer-readable zoned layouts with deterministic geometry, semantic SVG previews, and verified netlist equivalence.
+- **参赛赛道 / Contest Track**：工具生态赛道（`EDA 插件 · CLI / SDK / MCP`）
+- **在线零后端演示 / Live Playground (WASM)**：https://zhoushoujianwork.github.io/schlayout/
+- **开源仓库 / Repository**：https://github.com/zhoushoujianwork/schlayout （MIT License）
+- **立项与参赛素材包 / Contest Submission Kit**：[docs/contest-kit.md](docs/contest-kit.md)
+
+SchLayout 将混乱、跨线或 AI 生成的原理图，通过纯 Go 确定性双阶段算法一键整理为符合硬件工程规范的模块化版面；支持 4 套工程布局模板、大阵列（如 256 颗 LED）内部总线刚体保线、写前快照与写后网表等价校验。
 
 ## Visual Showcase (Real EasyEDA Pro Boards) / 真实案例前后对比
 
@@ -49,16 +52,53 @@ Generic graph-layout engines (`elkjs`, `dagre`) do not understand electronic con
 - **`cmd/wasm` + `extension/`**: Same Go core compiled to WebAssembly (**1.3 MB** inside `.eext`), powering a zero-daemon EasyEDA Pro extension (Web & Desktop) with live capture, apply, netlist diff, and one-click rollback.
 - **`web/`**: Static zero-backend Playground with semantic EDA symbols, cross-view net highlighting, view switching (`Before/After`, `After Only`, `Before Only`), zoom, and interactive zone pinning.
 
-## Quick Start / 快速开始
+## 目标验收表 / Contest Acceptance Matrix (`#嘉立创EDA AI生态热身赛`)
+
+| 编号 | 核心目标 | 验收标准 | 当前状态 | 复现验证方式 |
+| --- | --- | --- | --- | --- |
+| G1 | 双阶段确定性分区求解（纯 Go 零依赖） | 字节级确定；0 区框重叠 / 0 越界 / 0 压图签；支持 `wire.net` 线标自动分组 | ✅ 通过 | `go test -count=1 ./pkg/...` |
+| G2 | 4 套工程习惯模板 + 避障正交直连导线 | 4 套模板差异化通过；直连导线不穿本体、不共线短路 | ✅ 通过 | `TestAllFourLayoutTemplatesDifferMeaningfully` |
+| G3 | 百器件级性能与大阵列总线刚体保线 | 294 器件官方 4 层板 `< 500 ms`；保留 48 条 LED 矩阵总线、标签缩减 `≥ 70%` | ✅ 通过（~270 ms，-73.9%） | `TestRealOfficialBadge294Parts` |
+| G4 | 嘉立创官方 `LCEDA-Pro` CLI + `.eprj3` 闭环 | 单命令对真实 `.eprj3` 完成 headless 读取 → 规划 → 落盘 → 网表核对 → 自动回滚 | 🚧 开发中（v0.6.0） | 计划提供 `schlayout run --eprj3` |
+| G5 | 零守护进程 Go WASM `.eext` + 在线 Playground | `.eext` 导入专业版可用；GitHub Pages 零后端 Playground 可复现 4 套实板 | ✅ 通过 | `make eext` / 打开在线 Playground |
+| G6 | 异常场景 Fail-Closed 安全护栏 | 无引脚旧版场景/排不下场景拒绝破坏画布并给出明确中文诊断 | ✅ 通过 | `TestPinlessScenePreflightDiagnostic` |
+
+## 快速安装与 4 个可运行测试案例复现 / Quick Start & Reproducible Test Cases
+
+### 环境要求与安装
+- Go `1.24+`（推荐 Go `1.26`）与 Python 3（仅用于打包 `.eext` 或本地静态预览）。
 
 ```bash
-# Test and build CLI, WASM, Web Playground, and EasyEDA .eext
+git clone https://github.com/zhoushoujianwork/schlayout.git
+cd schlayout
+
+# 1. 运行全部单元测试与真实板回归测试（含正常 + 异常案例）
+go test -count=1 -v ./pkg/...
+
+# 2. 一键构建 CLI、Go WASM、Web Playground 与 EasyEDA .eext 扩展
 make all
+```
 
-# Run standalone CLI
-./dist/schlayout plan --scene testdata/ceshi_p1_real.scene.json --diff-svg dist/stm32-diff.svg
+### 可运行测试案例与预期输出（4 组真实/基准案例）
 
-# Launch static Web Playground locally
+```bash
+# 案例 1：17 器件真实 STM32 + AMS1117 LDO 板（少标签直连模板）
+# 预期：verdict=pass, applyReady=true, 2 zones, 面积缩减 19.7%, 保留 1 条无交叉 OSC_IN 直连线 (labels 47→44), 耗时 ~12 ms
+./dist/schlayout plan --scene testdata/ceshi_p1_real.scene.json --template direct-wire-local --diff-svg dist/case1_stm32.svg
+
+# 案例 2：16 器件真实 ESP32 USB-UART + 自动下载电路（标准分区模板）
+# 预期：verdict=pass, applyReady=true, 2 zones, 面积缩减 49.7%, Q1/Q2 水平端口零重叠, 耗时 ~12 ms
+./dist/schlayout plan --scene testdata/esp32_p2_usb_real.scene.json --template modular-decoupled --diff-svg dist/case2_esp32_p2.svg
+
+# 案例 3：294 器件嘉立创官方 AI 4 层徽章（A2 图框，188 线标 + 2×128 LED 矩阵）
+# 预期：verdict=pass, applyReady=true, 9 zones (0 重叠), 保留 48 条刚体矩阵总线, 标签 693→181 (-73.9%), 耗时 ~240–295 ms
+./dist/schlayout plan --scene testdata/official_badge_294p.scene.json --template modular-decoupled --diff-svg dist/case3_badge_294p.svg
+
+# 案例 4：6 器件 MCU + LDO 乱图对比（紧凑混排模板，合并为单区）
+# 预期：verdict=pass, applyReady=true, 1 zone, 面积缩减 51.8%, 保留 1 条直连线, 耗时 ~8 ms
+./dist/schlayout plan --scene testdata/messy_mcu_power.scene.json --template compact-mixed --diff-svg dist/case4_compact.svg
+
+# 启动本地 Web Playground 交互预览
 python3 -m http.server 18955 --directory web
 ```
 
