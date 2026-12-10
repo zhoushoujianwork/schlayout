@@ -9,7 +9,7 @@ import (
 	"github.com/zhoushoujianwork/schlayout/pkg/layout"
 )
 
-const version = "0.5.0"
+const version = "0.6.0"
 
 type wasmEnvelope struct {
 	OK    bool                 `json:"ok"`

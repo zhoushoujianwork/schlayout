@@ -45,12 +45,12 @@ Generic graph-layout engines (`elkjs`, `dagre`) do not understand electronic con
 | `official_badge_294p.scene.json` (Official JLCEDA AI 4-Layer Badge) | A2 | 294 | **4 / 4** | 9 | **-1.6% ~ -1.8%** (4 compact blocks retained) | **48 rigid matrix buses · 181 lbl** (`-73.9%`) | **~240–295 ms** | **PASS · 0/0** |
 | Legacy `.eprj2` pinless export (`15/16` parts without pins) | A4 | 16 | 0 / 4 (expected) | 3 | — | — | **~14–15 ms** | **Fail-closed (`applyReady=false`)** |
 
-## Architecture / 一核三端架构
+## Architecture / 一核四端架构
 
-- **`pkg/layout` & `pkg/guard`**: Pure Go stdlib solver & geometric verifier (zero external deps). Directly importable by `easyeda-agent` and `edadesk`.
-- **`cmd/schlayout`**: Standalone offline CLI (`schlayout plan --scene ... --diff-svg ...`).
-- **`cmd/wasm` + `extension/`**: Same Go core compiled to WebAssembly (**1.3 MB** inside `.eext`), powering a zero-daemon EasyEDA Pro extension (Web & Desktop) with live capture, apply, netlist diff, and one-click rollback.
-- **`web/`**: Static zero-backend Playground with semantic EDA symbols, cross-view net highlighting, view switching (`Before/After`, `After Only`, `Before Only`), zoom, and interactive zone pinning.
+- **`pkg/layout`, `pkg/guard`, `pkg/eprj3`**: Pure Go stdlib solver, geometric verifier, and native `.eprj3` / `.esch2` reader (zero external deps).
+- **`pkg/lcedacli` + `cmd/schlayout`**: Standalone CLI (`inspect`, `run --eprj3`, `plan`, `templates`) driving official `LCEDA-Pro --headless` CLI directly on `.eprj3` projects with `getNetlistFile()` equivalence verification and automatic rollback/save.
+- **`pkg/mcp` (`schlayout mcp`)**: Zero-dependency stdio JSON-RPC 2.0 MCP Server exposing `schlayout_templates`, `schlayout_inspect_eprj3`, `schlayout_plan_scene`, and `schlayout_run_eprj3` to AI coding & EDA agents.
+- **`cmd/wasm` + `extension/`**: Same Go core compiled to WebAssembly (**~1.6 MB** `.eext`), powering a zero-daemon EasyEDA Pro extension (Web & Desktop) + static zero-backend Web Playground (`web/`).
 
 ## 目标验收表 / Contest Acceptance Matrix (`#嘉立创EDA AI生态热身赛`)
 
@@ -59,7 +59,7 @@ Generic graph-layout engines (`elkjs`, `dagre`) do not understand electronic con
 | G1 | 双阶段确定性分区求解（纯 Go 零依赖） | 字节级确定；0 区框重叠 / 0 越界 / 0 压图签；支持 `wire.net` 线标自动分组 | ✅ 通过 | `go test -count=1 ./pkg/...` |
 | G2 | 4 套工程习惯模板 + 避障正交直连导线 | 4 套模板差异化通过；直连导线不穿本体、不共线短路 | ✅ 通过 | `TestAllFourLayoutTemplatesDifferMeaningfully` |
 | G3 | 百器件级性能与大阵列总线刚体保线 | 294 器件官方 4 层板 `< 500 ms`；保留 48 条 LED 矩阵总线、标签缩减 `≥ 70%` | ✅ 通过（~270 ms，-73.9%） | `TestRealOfficialBadge294Parts` |
-| G4 | 嘉立创官方 `LCEDA-Pro` CLI + `.eprj3` 闭环 | 单命令对真实 `.eprj3` 完成 headless 读取 → 规划 → 落盘 → 网表核对 → 自动回滚 | 🚧 开发中（v0.6.0） | 计划提供 `schlayout run --eprj3` |
+| G4 | 嘉立创官方 `LCEDA-Pro` CLI + `.eprj3` 闭环 | 单命令对真实 `.eprj3` 完成 headless 读取 → 规划 → 落盘 → 网表核对 → 自动回滚/保存 | ✅ 通过（实测 `netlistEquivalent=true`） | `./dist/schlayout run --eprj3 testdata/ceshi-cli-probe --apply --rollback` |
 | G5 | 零守护进程 Go WASM `.eext` + 在线 Playground | `.eext` 导入专业版可用；GitHub Pages 零后端 Playground 可复现 4 套实板 | ✅ 通过 | `make eext` / 打开在线 Playground |
 | G6 | 异常场景 Fail-Closed 安全护栏 | 无引脚旧版场景/排不下场景拒绝破坏画布并给出明确中文诊断 | ✅ 通过 | `TestPinlessScenePreflightDiagnostic` |
 
@@ -98,14 +98,25 @@ make all
 # 预期：verdict=pass, applyReady=true, 1 zone, 面积缩减 51.8%, 保留 1 条直连线, 耗时 ~8 ms
 ./dist/schlayout plan --scene testdata/messy_mcu_power.scene.json --template compact-mixed --diff-svg dist/case4_compact.svg
 
+# 案例 5：原生离线解析真实 .eprj3 文件夹工程（零 EDA 安装即可运行）
+# 预期：project=ceshi-cli-probe format=folder pages=1 symbols=2 comps=2 wires=2 designators=[R1]
+./dist/schlayout inspect --eprj3 testdata/ceshi-cli-probe
+
+# 案例 6：官方 LCEDA-Pro CLI 无头操作真实 .eprj3 工程（采集 → 求解 → 落盘 → 网表等价核对 → 无损回滚）
+# 预期：verdict=pass, apply.ok=true, netlistEquivalent=true, rollbackOk=true, rollbackNetlistEquivalent=true
+./dist/schlayout run --eprj3 testdata/ceshi-cli-probe --template modular-decoupled --apply --rollback --diff-svg dist/case6_eprj3.svg
+
+# 启动零依赖 stdio MCP Server（供 Claude Code / Codex / Antigravity / 嘉立创官方 Agent 接入）
+./dist/schlayout mcp
+
 # 启动本地 Web Playground 交互预览
 python3 -m http.server 18955 --directory web
 ```
 
 ## EasyEDA Pro `.eext` Installation / 安装扩展
 
-1. Run `make eext` to build `dist/schlayout_v0.5.0.eext` (~1.3 MB).
-2. In EasyEDA Pro (Web or Desktop), open **Settings → Extensions → Extension Manager → Import Extension** and pick `dist/schlayout_v0.5.0.eext`.
+1. Run `make eext` to build `dist/schlayout_v0.6.0.eext` (~1.6 MB).
+2. In EasyEDA Pro (Web or Desktop), open **Settings → Extensions → Extension Manager → Import Extension** and pick `dist/schlayout_v0.6.0.eext`.
 3. Open a schematic page and click **SchLayout → 智能分区重排预览 (WASM)**.
 
 ## Ecosystem References & Inspiration / 开源参考

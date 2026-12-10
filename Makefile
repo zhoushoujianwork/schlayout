@@ -1,6 +1,6 @@
 .PHONY: all test cli wasm eext web clean
 
-VERSION := 0.5.0
+VERSION := 0.6.0
 GOROOT := $(shell go env GOROOT)
 
 all: test cli wasm web eext
@@ -9,7 +9,9 @@ test:
 	go test -count=1 ./pkg/...
 
 cli:
-	mkdir -p dist
+	mkdir -p dist pkg/lcedacli/scripts
+	cp extension/iframe/capture.js pkg/lcedacli/scripts/capture.js
+	cp extension/iframe/apply.js pkg/lcedacli/scripts/apply.js
 	go build -o dist/schlayout ./cmd/schlayout
 
 wasm:
