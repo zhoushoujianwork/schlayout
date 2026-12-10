@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/cover.png" alt="SchLayout — Chaotic Schematic to Clean Zoned Layout" width="100%" />
+</p>
+
 # SchLayout
 
 **Deterministic Schematic Zoned Auto-Layout Engine (Go + WebAssembly + EasyEDA Pro `.eext`)**  
@@ -5,8 +9,20 @@
 
 - **Live Zero-Backend Playground (WASM)**: https://zhoushoujianwork.github.io/schlayout/
 - **Repository**: https://github.com/zhoushoujianwork/schlayout
+- **Contest & Store Submission Kit**: [docs/contest-kit.md](docs/contest-kit.md)
 
 SchLayout transforms messy, AI-generated, or reverse-engineered schematics into clean, engineer-readable zoned layouts with deterministic geometry, semantic SVG previews, and verified netlist equivalence.
+
+## Visual Showcase (Real EasyEDA Pro Boards) / 真实案例前后对比
+
+### 1. Official JLCEDA AI 4-Layer Badge (294 Parts · A2 · `238–294 ms` · 9 Zones · 48 Preserved Matrix Buses · Labels `693 → 181`)
+![Official 294-Part Badge Before/After](docs/media/showcase_badge_294p.png)
+
+### 2. Real STM32 + AMS1117 LDO Board (17 Parts · A4 · `~12 ms` · `direct-wire-local` Orthogonal `OSC_IN` Routing)
+![STM32 + LDO Before/After](docs/media/showcase_stm32.png)
+
+### 3. Real ESP32 USB-UART + Auto-Reset Board (16 Parts · A4 · `~12 ms` · `-49.7%` Area · Compact SOT-23 Ports)
+![ESP32 P2 USB Before/After](docs/media/showcase_esp32_p2.png)
 
 ## Why SchLayout? / 为什么做 SchLayout？
 
